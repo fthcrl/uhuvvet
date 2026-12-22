@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Uhuvvet Okuma Takip</title>
+<meta name="description" content="Uhuvvet okuma takip çizelgesi">
+<meta name="theme-color" content="#1d4f52">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Uhuvvet">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json?v=2">
+<link rel="icon" type="image/png" href="favicon.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<style>
+  :root {
+    --bg: #f4f1ea; --kart: #ffffff; --yazi: #1c2b2a; --soluk: #5f6f6d; --cizgi: #e2dccf; --zebra: #faf8f3;
+    --ana: #2a7276; --ana-koyu: #1d4f52; --ana-acik: #dff0ef;
+    --kirmizi: #a8432d; --bugun: #c99a2e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101a1a; --kart: #1a2424; --yazi: #e6eeed; --soluk: #9db0ae; --cizgi: #2c3b3a; --zebra: #1e2a2a;
+      --ana: #4fa9ad; --ana-koyu: #9fd6d8; --ana-acik: #1b3a3b;
+      --kirmizi: #e3826b; --bugun: #e0b54a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; color: var(--yazi); background: var(--bg);
+    font: 15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hero {
+    position: relative; min-height: 132px; padding: env(safe-area-inset-top) 12px 0;
+    background: url('medrese.jpg') center 40% / cover no-repeat;
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  .hero::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(16,40,42,.3) 0%, rgba(16,40,42,.6) 55%, var(--bg) 100%);
+  }
+  .hero h1 {
+    position: relative; z-index: 1; margin: 0 0 10px; color: #fff; font-size: 21px;
+    letter-spacing: .06em; font-weight: 800; text-align: center; text-shadow: 0 2px 10px rgba(0,0,0,.5);
+  }
+
+  .kap { max-width: 520px; margin: 0 auto; padding: 0 8px 32px; }
+  .ust-bar { display: flex; gap: 6px; align-items: stretch; margin: 6px 0 8px; }
+  select {
+    flex: 1; min-width: 0; font: inherit; font-size: 14px; color: var(--yazi); background: var(--kart);
+    border: 1px solid var(--cizgi); border-radius: 10px; padding: 8px 10px;
+  }
+  .ozet { display: flex; gap: 6px; }
+  .ozet div {
+    background: var(--kart); border: 1px solid var(--cizgi); border-radius: 10px;
+    padding: 3px 8px; text-align: center; min-width: 58px;
+  }
+  .ozet b { display: block; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--ana-koyu); }
+  .ozet span { display: block; font-size: 10px; color: var(--soluk); white-space: nowrap; }
+  .uyari { background: var(--ana-acik); color: var(--ana-koyu); border-radius: 10px; padding: 7px 10px; font-size: 13px; margin: 0 0 8px; }
+
+  /* Tablo: isim | 7 gün | ceza */
+  .tablo { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 12px; overflow: hidden; }
+  .sira {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto 34px; gap: 4px;
+    align-items: center; padding: 4px 6px 4px 8px; min-height: 38px;
+  }
+  .sira + .sira { border-top: 1px solid var(--cizgi); }
+  .kisi:nth-child(even) { background: var(--zebra); }
+  .bas {
+    position: sticky; top: 0; z-index: 2; background: var(--ana-koyu); color: #fff;
+    font-size: 11px; font-weight: 600; min-height: 30px;
+  }
+  @media (prefers-color-scheme: dark) { .bas { background: #163b3d; } }
+  .bas .gunler span { text-align: center; }
+  .bas .s { text-align: right; padding-right: 2px; }
+  .ad { font-size: 13px; font-weight: 600; line-height: 1.2; }
+  .gunler { display: grid; grid-template-columns: repeat(7, 26px); gap: 2px; }
+  .gun {
+    width: 26px; height: 26px; padding: 0; border: 1.5px solid var(--cizgi); background: transparent;
+    border-radius: 8px; font: inherit; font-size: 15px; font-weight: 700; color: #fff; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .gun.on { background: var(--ana); border-color: var(--ana); }
+  .gun.bugun { border-color: var(--bugun); border-width: 2px; }
+  .gun.on.bugun { box-shadow: 0 0 0 2px var(--bugun); border-color: var(--ana); }
+  .gun:disabled { opacity: .3; cursor: default; }
+  .gun { touch-action: manipulation; transition: background-color .08s, border-color .08s; }
+  .gun:active { transform: scale(.92); }
+  .ceza { text-align: right; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; padding-right: 2px; }
+  .ceza.var { color: var(--kirmizi); }
+  .ceza.yok { color: var(--ana); }
+  .bilgi { text-align: center; color: var(--soluk); padding: 32px 0; }
+
+  .dugme {
+    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+    margin: 10px 0; padding: 12px; border: 0; border-radius: 12px; cursor: pointer;
+    background: var(--ana); color: #fff; font: inherit; font-weight: 700; font-size: 15px;
+  }
+  .dugme.ikincil { background: var(--kart); color: var(--ana-koyu); border: 1px solid var(--cizgi); }
+  .dugme.wa { background: #1f9d55; }
+
+  .kasa { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 12px; padding: 12px; margin-top: 4px; }
+  .kasa h2 { margin: 0 0 10px; font-size: 15px; color: var(--ana-koyu); }
+  .kasa-ozet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .kasa-ozet div { background: var(--zebra); border-radius: 10px; padding: 8px 4px; text-align: center; }
+  .kasa-ozet b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .kasa-ozet span { font-size: 11px; color: var(--soluk); }
+  .kasa-ozet .kalan b { color: var(--ana); }
+  .borc-bas { margin: 12px 0 4px; font-size: 13px; font-weight: 700; color: var(--soluk); }
+  .borc { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; border-top: 1px solid var(--cizgi); }
+  .borc b { color: var(--kirmizi); font-variant-numeric: tabular-nums; }
+  .kasa .not { font-size: 12px; color: var(--soluk); margin: 8px 0 0; }
+
+  .perde {
+    position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.5);
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .perde.acik { display: flex; }
+  .pencere {
+    background: var(--bg); width: 100%; max-width: 520px; max-height: 88vh; overflow: auto;
+    border-radius: 18px 18px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+  .pencere h3 { margin: 0 0 10px; font-size: 16px; }
+  .pencere pre {
+    white-space: pre-wrap; word-break: break-word; margin: 0; padding: 12px; border-radius: 12px;
+    background: var(--kart); border: 1px solid var(--cizgi); font: 14px/1.45 inherit; font-family: inherit;
+  }
+  .ben-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--soluk); margin: 0 2px 8px; }
+  .ben-bar b { color: var(--yazi); }
+  .link { background: none; border: 0; padding: 4px 2px; font: inherit; font-size: 13px; color: var(--ana); font-weight: 700; cursor: pointer; }
+  .kisi.ben { background: var(--ana-acik) !important; box-shadow: inset 4px 0 0 var(--ana); }
+  .kisi.ben .ad::after { content: ' (sen)'; font-weight: 500; color: var(--soluk); font-size: 11px; }
+  .isimler { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 6px; }
+  .isimler button {
+    padding: 10px 8px; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--kart);
+    color: var(--yazi); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer;
+  }
+  .pencere p { margin: 0 0 12px; color: var(--soluk); font-size: 14px; }
+  .onay-metin { font-size: 16px !important; color: var(--yazi) !important; }
+  .iki { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .iki .dugme { margin: 0; }
+  footer { text-align: center; color: var(--soluk); font-size: 12px; padding: 12px 0 24px; }
+  #toast {
+    position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: var(--yazi); color: var(--bg); padding: 10px 16px; border-radius: 10px;
+    font-size: 14px; max-width: calc(100% - 32px); display: none; z-index: 10;
+  }
+  @media (max-width: 350px) {
+    .gunler { grid-template-columns: repeat(7, 23px); gap: 2px; }
+    .gun { width: 23px; height: 23px; font-size: 13px; border-radius: 6px; }
+    .ad { font-size: 12px; }
+    .sira { grid-template-columns: minmax(0, 1fr) auto 32px; padding-left: 6px; }
+  }
+</style>
+</head>
+<body>
+<header class="hero"><h1>UHUVVET OKUMA TAKİP</h1></header>
+
+<main class="kap">
+  <div class="ust-bar">
+    <select id="hafta" aria-label="Hafta"></select>
+    <div class="ozet" id="ozet"></div>
+  </div>
+  <div id="uyari"></div>
+  <div class="ben-bar" id="benBar" hidden></div>
+  <div class="tablo">
+    <div class="sira bas">
+      <span>İsim</span>
+      <div class="gunler"><span>Pt</span><span>Sa</span><span>Ça</span><span>Pe</span><span>Cu</span><span>Ct</span><span>Pz</span></div>
+      <span class="s">Ceza</span>
+    </div>
+    <div id="liste"><div class="bilgi">Yükleniyor…</div></div>
+  </div>
+
+  <button class="dugme" id="hatirlatBtn" type="button">📣 Hatırlatma mesajı hazırla</button>
+
+  <section class="kasa" id="kasa" hidden></section>
+</main>
+
+<div class="perde" id="perde">
+  <div class="pencere" role="dialog" aria-modal="true" aria-labelledby="pBaslik">
+    <h3 id="pBaslik">Hatırlatma mesajı</h3>
+    <pre id="metin"></pre>
+    <button class="dugme" id="kopyalaBtn" type="button">📋 Kopyala</button>
+    <a class="dugme wa" id="waBtn" target="_blank" rel="noopener">WhatsApp'ta paylaş</a>
+    <button class="dugme ikincil" id="kapatBtn" type="button">Kapat</button>
+  </div>
+</div>
+<div class="perde" id="kimPerde">
+  <div class="pencere" role="dialog" aria-modal="true" aria-labelledby="kBaslik">
+    <h3 id="kBaslik">Sen kimsin abi?</h3>
+    <p>İsmini seç. Kendi satırın en üstte görünür, başkasının kutusuna dokununca önce sorulur. Bu telefon hatırlar, bir kere seçmen yeter.</p>
+    <div class="isimler" id="isimler"></div>
+    <button class="dugme ikincil" id="kimsizBtn" type="button">Listede değilim, sadece bakacağım</button>
+  </div>
+</div>
+<div class="perde" id="onayPerde">
+  <div class="pencere" role="dialog" aria-modal="true" aria-labelledby="oBaslik">
+    <h3 id="oBaslik">Emin misin?</h3>
+    <p class="onay-metin" id="onayMetin"></p>
+    <p>Bu senin satırın değil. Yanlışlıkla dokunduysan Vazgeç'e bas.</p>
+    <div class="iki">
+      <button class="dugme ikincil" id="vazgecBtn" type="button">Vazgeç</button>
+      <button class="dugme" id="evetBtn" type="button">Evet</button>
+    </div>
+  </div>
+</div>
+<footer>Okuduğun güne dokun, tik atılsın · Gün başı <span id="gunCeza">20</span> TL<br>Cezalar talebe hizmetinde kullanılacaktır inşallah.</footer>
+<div id="toast"></div>
+
+<script>
+  var API = 'https://script.google.com/macros/s/AKfycbxuK8fW9WS-6bMjeT8BdF2LdcUqRGaydpXXpwHG0aCAA-r-CktnoxVlrdiggPl9qDH-vg/exec';
+  var GUNLER = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+  var D = null, surum = 0, bekleyen = {};
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function guzelAd(s) {
+    return String(s).toLocaleLowerCase('tr').replace(/(^|[\s.])(\S)/g, function (m, a, b) { return a + b.toLocaleUpperCase('tr'); });
+  }
+  function toast(m) {
+    var t = $('toast'); t.textContent = m; t.style.display = 'block';
+    clearTimeout(toast.z); toast.z = setTimeout(function () { t.style.display = 'none'; }, 3500);
+  }
+
+  function api(params) {
+    var q = Object.keys(params).filter(function (k) { return params[k] != null; })
+      .map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
+    // keepalive: uygulama hemen kapatılsa bile tik isteği yarıda kalmaz
+    return fetch(API + '?' + q, { redirect: 'follow', keepalive: params.islem === 'isaretle' })
+      .then(function (r) { if (!r.ok) throw new Error('Sunucu hatası (' + r.status + ')'); return r.json(); })
+      .then(function (j) { if (!j.ok) throw new Error(j.hata || 'Bilinmeyen hata'); return j.veri; });
+  }
+
+  /* Son görülen bu-hafta listesi telefonda saklanır: açılışta anında gösterilir, güncel veri gelince yenilenir. */
+  var HAFIZA = 'uhuvvet-son-liste';
+  function istanbulGunu() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' }); }
+  // İsimler her zaman Türkçe alfabeye göre gösterilir (tabloya sonradan eklenenler de).
+  var harfSirasi = new Intl.Collator('tr', { sensitivity: 'base' });
+  // Bu telefonu kullanan kişi: kendi satırı en üstte, başkasının kutusu onay ister.
+  var BEN_ANAHTAR = 'uhuvvet-ben';
+  var ben = null;   // isim, '-' = listede değil, null = henüz seçilmedi
+  try { ben = localStorage.getItem(BEN_ANAHTAR); } catch (e) {}
+  function benMi(k) { return !!ben && ben !== '-' && k.ad === ben; }
+  function sirala(d) {
+    if (d && d.kisiler) d.kisiler.sort(function (a, b) {
+      return (benMi(b) - benMi(a)) || harfSirasi.compare(a.ad, b.ad);
+    });
+    return d;
+  }
+  function hafizayaYaz(d) {
+    try { localStorage.setItem(HAFIZA, JSON.stringify({ gun: istanbulGunu(), d: d })); } catch (e) {}
+  }
+  function hafizadanOku() {
+    try {
+      var h = JSON.parse(localStorage.getItem(HAFIZA) || 'null');
+      if (!h || !h.d || !h.d.kisiler) return null;
+      // Bugünden kalma değilse (hafta/gün değişmiş olabilir) sadece gösterilir, tik için güncel veri beklenir.
+      h.d.eski = h.gun !== istanbulGunu();
+      return sirala(h.d);
+    } catch (e) { return null; }
+  }
+
+  function yukle(hafta, sessiz) {
+    var s = surum;
+    if (!sessiz) $('liste').innerHTML = '<div class="bilgi">Yükleniyor…</div>';
+    api({ islem: 'veri', hafta: hafta || null })
+      .then(function (d) {
+        if (sessiz && (s !== surum || Object.keys(bekleyen).length)) return;
+        D = sirala(d); ciz();
+        if (d.guncelMi) hafizayaYaz(d);
+      })
+      .catch(function (e) {
+        if (!sessiz) $('liste').innerHTML = '<div class="bilgi">Yüklenemedi: ' + esc(e.message) + '<br>Sayfayı yenileyin.</div>';
+        else if (D && D.eski) toast('Bağlantı yok, liste güncellenemedi.');
+      });
+  }
+
+  function ciz() {
+    $('gunCeza').textContent = D.gunCeza;
+    $('hafta').innerHTML = D.haftalar.map(function (h, i) {
+      return '<option value="' + esc(h) + '"' + (h === D.hafta ? ' selected' : '') + '>' +
+        esc(h) + (i === 0 ? ' (bu hafta)' : '') + '</option>';
+    }).join('');
+    var u = '';
+    if (!D.guncelMi) u = 'Geçmiş haftaya bakıyorsun. Geriye dönük tik atabilirsin.';
+    else if (D.bugunIdx < 0) u = 'Bu hafta henüz başlamadı. Pazartesiden itibaren tik atılabilir.';
+    $('uyari').innerHTML = u ? '<div class="uyari">' + u + '</div>' : '';
+    ozetCiz(); benCiz(); listeCiz(); kasaCiz();
+    if (ben === null && !D.eski) kimAc();
+  }
+
+  /* ---------- Sen kimsin ---------- */
+  function benCiz() {
+    var bar = $('benBar');
+    if (ben === null) { bar.hidden = true; return; }
+    var bulundu = D.kisiler.some(benMi);
+    if (ben !== '-' && !bulundu && !D.eski) { ben = null; bar.hidden = true; kimAc(); return; }  // isim değişmiş/silinmiş
+    bar.hidden = false;
+    bar.innerHTML = '<span>' + (ben === '-' ? 'Sadece bakıyorsun' : '👤 Sen: <b>' + esc(guzelAd(ben)) + '</b>') + '</span>' +
+      '<button class="link" id="degistirBtn" type="button">Değiştir</button>';
+    $('degistirBtn').onclick = kimAc;
+  }
+  function kimAc() {
+    var adlar = D.kisiler.map(function (k) { return k.ad; }).sort(harfSirasi.compare);
+    $('isimler').innerHTML = adlar.map(function (a) {
+      return '<button type="button" data-ad="' + esc(a) + '">' + esc(guzelAd(a)) + '</button>';
+    }).join('');
+    $('kimPerde').classList.add('acik');
+  }
+  function benSec(ad) {
+    ben = ad;
+    try { localStorage.setItem(BEN_ANAHTAR, ad); } catch (e) {}
+    $('kimPerde').classList.remove('acik');
+    if (Object.keys(bekleyen).length) { setTimeout(function () { benSec(ad); }, 400); return; }
+    sirala(D); benCiz(); listeCiz();
+    window.scrollTo(0, 0);
+  }
+  $('isimler').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (b) benSec(b.dataset.ad);
+  });
+  $('kimsizBtn').addEventListener('click', function () { benSec('-'); });
+
+  /* ---------- Başkasının kutusu: onay ---------- */
+  var onayBekleyen = null;
+  function onayIste(i, g) {
+    var k = D.kisiler[i];
+    onayBekleyen = { i: i, g: g, satir: k.satir };
+    $('onayMetin').innerHTML = '<b>' + esc(guzelAd(k.ad)) + '</b> abinin <b>' + GUNLER[g] + '</b> ' +
+      (k.gunler[g] ? 'tikini <b>kaldırmak</b>' : 'gününü <b>okundu</b> işaretlemek') + ' istiyor musun?';
+    $('onayPerde').classList.add('acik');
+  }
+  function onayKapat() { onayBekleyen = null; $('onayPerde').classList.remove('acik'); }
+  $('vazgecBtn').addEventListener('click', onayKapat);
+  $('onayPerde').addEventListener('click', function (e) { if (e.target === this) onayKapat(); });
+  $('evetBtn').addEventListener('click', function () {
+    var o = onayBekleyen; onayKapat();
+    if (o && D.kisiler[o.i] && D.kisiler[o.i].satir === o.satir) tikla(o.i, o.g, true);
+  });
+
+  /* ---------- Kasa ---------- */
+  function kasaCiz() {
+    var k = D.kasa, el = $('kasa');
+    if (!k) { el.hidden = true; return; }
+    el.hidden = false;
+    var borclar = k.borclar.length
+      ? '<div class="borc-bas">Ödenmemiş cezalar</div>' + k.borclar.map(function (b) {
+          return '<div class="borc"><span>' + esc(guzelAd(b.ad)) + '</span><b>' + b.tutar + ' ₺</b></div>';
+        }).join('')
+      : '<p class="not">' + (k.toplam > 0 ? 'Maşallah, ödenmemiş ceza yok.' : 'Haftalar kapandıkça cezalar burada görünecek.') + '</p>';
+    el.innerHTML =
+      '<h2>💰 Talebe Hizmeti Kasası</h2>' +
+      '<div class="kasa-ozet">' +
+        '<div><b>' + k.odenen + '₺</b><span>Toplanan</span></div>' +
+        '<div><b>' + k.harcanan + '₺</b><span>Harcanan</span></div>' +
+        '<div class="kalan"><b>' + k.kalan + '₺</b><span>Kasada</span></div>' +
+      '</div>' + borclar;
+  }
+
+  /* ---------- Hatırlatma ---------- */
+  var SITE = location.origin + location.pathname.replace(/index\.html$/, '');
+  var KISA = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+
+  function hatirlatmaMetni() {
+    // Hafta içinde bugün henüz bitmediği için düne kadar sayılır; Pazar günü ve geçmiş haftalarda tüm hafta sayılır.
+    var sonGun = !D.guncelMi || D.bugunIdx === 6 ? 6 : D.bugunIdx - 1;
+    var hafta = D.hafta;
+    if (D.guncelMi && D.bugunIdx < 0) return '📖 *Uhuvvet Okuma Takip*\n' + hafta + '\n\nHafta henüz başlamadı. Pazartesi itibariyle tik atmaya başlayabiliriz inşallah.\n\n' + SITE;
+    if (sonGun < 0) return '📖 *Uhuvvet Okuma Takip*\n' + hafta + '\n\nSelamünaleyküm abiler 🌿 Yeni hafta başladı. Okuyan abiler tik atmayı unutmasın inşallah.\n\n👉 ' + SITE;
+
+    var eksikler = D.kisiler.map(function (k) {
+      var gunler = [];
+      for (var j = 0; j <= sonGun; j++) if (!k.gunler[j]) gunler.push(KISA[j]);
+      return { ad: guzelAd(k.ad), gunler: gunler, ceza: k.ceza };
+    }).filter(function (e) { return e.gunler.length; });
+
+    var haftaBitti = !D.guncelMi || D.bugunIdx === 6;
+    var bas = '📖 *Uhuvvet Okuma Takip*\n' + hafta + '\n\n';
+    if (!eksikler.length) {
+      return bas + 'Maşallah abiler, ' + (haftaBitti ? 'bu hafta herkes tam okumuş' : 'dün itibariyle herkes tamam') + '! 🌹 Allah kabul etsin.\n\n' + SITE;
+    }
+    var satirlar = eksikler.map(function (e) {
+      return '• ' + e.ad + ' – ' + e.gunler.length + ' gün (' + e.gunler.join(', ') + ')' +
+        (haftaBitti ? ' → ' + e.ceza + ' ₺' : '');
+    }).join('\n');
+    var toplam = D.kisiler.reduce(function (a, k) { return a + k.ceza; }, 0);
+
+    if (haftaBitti) {
+      return bas + 'Selamünaleyküm abiler, hafta sonu hatırlatması 🌿\n\nEksik günü olanlar:\n' + satirlar +
+        '\n\nOkuyup da tik atmayı unutan varsa bu akşam işaretlesin inşallah. Sonrasında cezalar not edilecek.' +
+        '\nBu haftaki toplam ceza: ' + toplam + ' ₺ (talebe hizmetine)\n\n👉 ' + SITE;
+    }
+    return bas + 'Selamünaleyküm abiler 🌿 Dün itibariyle eksik günü görünenler:\n' + satirlar +
+      '\n\nOkuyan abiler tik atmayı unutmasın inşallah.\n\n👉 ' + SITE;
+  }
+
+  function hatirlatmaAc() {
+    if (!D) return;
+    var m = hatirlatmaMetni();
+    $('metin').textContent = m;
+    $('waBtn').href = 'https://wa.me/?text=' + encodeURIComponent(m);
+    $('perde').classList.add('acik');
+  }
+  function hatirlatmaKapat() { $('perde').classList.remove('acik'); }
+
+  function kopyala() {
+    var m = $('metin').textContent;
+    var bitti = function () { toast('Kopyalandı ✓ WhatsApp grubuna yapıştırabilirsin.'); };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(m).then(bitti, eskiKopyala);
+    } else eskiKopyala();
+    function eskiKopyala() {
+      var t = document.createElement('textarea');
+      t.value = m; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); bitti(); } catch (e) { toast('Kopyalanamadı, metni elle seçip kopyala.'); }
+      document.body.removeChild(t);
+    }
+  }
+
+  $('hatirlatBtn').addEventListener('click', hatirlatmaAc);
+  $('kapatBtn').addEventListener('click', hatirlatmaKapat);
+  $('kopyalaBtn').addEventListener('click', kopyala);
+  $('perde').addEventListener('click', function (e) { if (e.target === this) hatirlatmaKapat(); });
+
+  function ozetCiz() {
+    var toplam = 0, bugun = 0, tamam = 0;
+    D.kisiler.forEach(function (k) {
+      toplam += k.ceza;
+      if (k.okunan === 7) tamam++;
+      if (D.guncelMi && D.bugunIdx >= 0 && k.gunler[D.bugunIdx]) bugun++;
+    });
+    var n = D.kisiler.length;
+    $('ozet').innerHTML =
+      (D.guncelMi ? '<div><b>' + bugun + '/' + n + '</b><span>Bugün</span></div>'
+                  : '<div><b>' + tamam + '/' + n + '</b><span>Tam okuyan</span></div>') +
+      '<div><b>' + toplam + '₺</b><span>Toplam ceza</span></div>';
+  }
+
+  function listeCiz() {
+    $('liste').innerHTML = D.kisiler.map(function (k, i) {
+      return '<div class="sira kisi' + (benMi(k) ? ' ben' : '') + '" id="k' + i + '">' + kisiHtml(k, i) + '</div>';
+    }).join('') || '<div class="bilgi">Listede kimse yok.</div>';
+  }
+
+  function kisiHtml(k, i) {
+    var gunler = D.kisiler[i].gunler.map(function (on, j) {
+      var kapali = D.guncelMi && j > D.bugunIdx;
+      var cls = 'gun' + (on ? ' on' : '') + (D.guncelMi && j === D.bugunIdx ? ' bugun' : '');
+      return '<button class="' + cls + '" data-i="' + i + '" data-g="' + j + '"' + (kapali ? ' disabled' : '') +
+             ' aria-label="' + esc(k.ad) + ', ' + GUNLER[j] + (on ? ', okundu' : '') + '">' + (on ? '✓' : '') + '</button>';
+    }).join('');
+    return '<span class="ad">' + esc(guzelAd(k.ad)) + '</span>' +
+           '<div class="gunler">' + gunler + '</div>' +
+           '<span class="ceza ' + (k.ceza > 0 ? 'var' : 'yok') + '">' + k.ceza + '₺</span>';
+  }
+
+  function kisiYenile(i) {
+    var el = $('k' + i);
+    if (el) el.innerHTML = kisiHtml(D.kisiler[i], i);
+    ozetCiz();
+  }
+
+  // Tik ekranda anında değişir; kaydetme arka planda olur. Kaydedilirken tekrar dokunulursa
+  // istek bitince en son bırakılan durum gönderilir (kutu hiç kilitlenmez).
+  var istenen = {};   // "i-g" -> ekranda son bırakılan durum
+
+  function satirHesapla(k) {
+    k.okunan = k.gunler.filter(Boolean).length;
+    k.ceza = (7 - k.okunan) * D.gunCeza;
+  }
+
+  function tikla(i, g, onayli) {
+    if (D.eski) { toast('Güncel liste yükleniyor, bir saniye…'); return; }
+    if (D.guncelMi && g > D.bugunIdx) return;
+    var k = D.kisiler[i], anahtar = i + '-' + g;
+    if (!onayli && !benMi(k)) { onayIste(i, g); return; }
+    surum++;
+    k.gunler[g] = !k.gunler[g];
+    satirHesapla(k);
+    istenen[anahtar] = k.gunler[g];
+    kisiYenile(i);
+    if (D.guncelMi) hafizayaYaz(D);
+    if (!bekleyen[anahtar]) gonder(i, g, D.hafta);
+  }
+
+  function gonder(i, g, hafta) {
+    var anahtar = i + '-' + g, k = D.kisiler[i], deger = istenen[anahtar];
+    bekleyen[anahtar] = true;
+    api({ islem: 'isaretle', hafta: hafta, satir: k.satir, ad: k.ad, gun: g, deger: deger ? 1 : 0, yapan: ben || '' })
+      .then(function (r) {
+        if (D.hafta !== hafta) { delete bekleyen[anahtar]; delete istenen[anahtar]; return; }
+        if (istenen[anahtar] !== deger) { gonder(i, g, hafta); return; }  // bu arada fikir değişti
+        delete bekleyen[anahtar]; delete istenen[anahtar];
+        // Sunucudan gelen satırı al; hâlâ kaydedilmeyi bekleyen kutuları ekrandaki haliyle bırak.
+        var bekleyenVar = false;
+        r.gunler.forEach(function (v, j) {
+          if (bekleyen[i + '-' + j]) bekleyenVar = true; else k.gunler[j] = v;
+        });
+        if (bekleyenVar) satirHesapla(k); else { k.okunan = r.okunan; k.ceza = r.ceza; }
+        kisiYenile(i);
+        if (D.guncelMi) hafizayaYaz(D);
+      })
+      .catch(function (e) {
+        delete bekleyen[anahtar]; delete istenen[anahtar];
+        toast('Kaydedilemedi: ' + e.message);
+        yukle(D.hafta);
+      });
+  }
+
+  $('liste').addEventListener('click', function (e) {
+    var b = e.target.closest('.gun');
+    if (b && !b.disabled) tikla(Number(b.dataset.i), Number(b.dataset.g));
+  });
+  $('hafta').addEventListener('change', function () { yukle(this.value); });
+
+  function sessizYenile() {
+    if (D && document.visibilityState === 'visible') yukle(D.guncelMi ? null : D.hafta, true);
+  }
+  setInterval(sessizYenile, 30000);
+  document.addEventListener('visibilitychange', sessizYenile);
+
+  var hafizadaki = hafizadanOku();
+  if (hafizadaki) { D = hafizadaki; ciz(); yukle(null, true); }
+  else yukle();
+</script>
+</body>
+</html>
